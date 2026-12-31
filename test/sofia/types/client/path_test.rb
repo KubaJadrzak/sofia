@@ -48,6 +48,14 @@ module Sofia
           end
           assert_match(/path must be a String/, error.message)
         end
+
+        #: -> void
+        def test_leaves_given_string_unfrozen
+          input = +'/my/path'
+          Sofia::Types::Client::Path.new(input)
+
+          assert_equal false, input.frozen?
+        end
       end
     end
   end

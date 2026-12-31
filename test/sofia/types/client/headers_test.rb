@@ -97,6 +97,55 @@ module Sofia
           headers = Sofia::Types::Client::Headers.new(input)
           assert_nil headers['X-Null']
         end
+
+        #: -> void
+        def test_ignores_case_of_header_names
+          headers = Sofia::Types::Client::Headers.new('accept' => 'text/html')
+          headers['CONTENT-TYPE'] = 'text/plain'
+
+          assert_equal({ 'Content-Type' => 'text/plain', 'Accept' => 'text/html' }, headers.to_h)
+          assert_equal 'text/html', headers['accept']
+          assert_equal 'text/plain', headers['content-type']
+        end
+
+        #: -> void
+        def test_removes_header_when_nil_is_assigned
+          headers = Sofia::Types::Client::Headers.new('X-Test' => 'value')
+          headers['X-Test'] = nil
+
+          assert_equal({ 'Content-Type' => 'application/json', 'Accept' => 'application/json' }, headers.to_h)
+        end
+
+        #: -> void
+        def test_raises_when_array_is_assigned
+          headers = Sofia::Types::Client::Headers.new
+
+          error = assert_raises(Sofia::Error::ArgumentError) do
+            headers['X-List'] = [1, 2]
+          end
+
+          assert_equal 'invalid header value for X-List', error.message
+        end
+
+        #: -> void
+        def test_raises_when_header_value_contains_line_break
+          headers = Sofia::Types::Client::Headers.new
+
+          error = assert_raises(Sofia::Error::ArgumentError) do
+            headers['X-Name'] = "Sofia\r\nX-Injected: yes"
+          end
+
+          assert_equal 'header "X-Name" must not contain line breaks', error.message
+        end
+
+        #: -> void
+        def test_raises_when_header_name_contains_line_break
+          error = assert_raises(Sofia::Error::ArgumentError) do
+            Sofia::Types::Client::Headers.new("X-Name: a\nX-Injected" => 'yes')
+          end
+
+          assert_equal 'header "X-Name: a\nX-Injected" must not contain line breaks', error.message
+        end
       end
     end
   end

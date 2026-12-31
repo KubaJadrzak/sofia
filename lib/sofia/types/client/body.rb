@@ -4,33 +4,32 @@
 module Sofia
   module Types
     module Client
-      class Body < Shale::Type::Value
+      #: [Value = Hash[String, untyped]]
+      class Body < Base
         class << self
-          #: -> singleton(Body)
-          def return_type = Body
-
+          # @override
           #: -> T::Types::Base
           def setter_type = T::Utils.coerce(T.nilable(T::Hash[T.untyped, T.untyped]))
-
-          #: (untyped value) -> Body
-          def cast(value) = new(value)
         end
-
-        #: Hash[String, untyped]
-        attr_reader :body
 
         #: (?untyped body) -> void
         def initialize(body = nil)
-          @body = validate_and_normalize(body) #: Hash[String, untyped]
+          super
+        end
+
+        #: -> Hash[String, untyped]
+        def body
+          @value
         end
 
         #: -> Hash[String, untyped]
         def to_h
-          @body.dup
+          @value.dup
         end
 
         private
 
+        # @override
         #: (untyped body) -> Hash[String, untyped]
         def validate_and_normalize(body)
           return {} unless body

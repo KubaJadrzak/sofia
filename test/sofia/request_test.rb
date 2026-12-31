@@ -275,6 +275,19 @@ module Sofia
     end
 
     #: -> void
+    def test_url_with_query_in_path_and_params
+      request = Sofia::Request.new(
+        http_method: :get,
+        base_url:    Sofia::Types::Client::BaseUrl.new('https://api.example.com'),
+      )
+
+      request.path = '/users?page=1'
+      request.params = { sort: 'desc' }
+
+      assert_equal 'https://api.example.com/users?page=1&sort=desc', request.url
+    end
+
+    #: -> void
     def test_clears_params_and_body_when_nil_is_assigned
       request = Sofia::Request.new(
         http_method: :post,

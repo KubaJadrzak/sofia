@@ -76,9 +76,11 @@ module Sofia
       assert_equal false, response.failure?
       assert_equal 'not valid json {', response.raw_body
 
-      assert_raises(Sofia::Error::ParserError) do
+      error = assert_raises(Sofia::Error::ParserError) do
         response.body
       end
+
+      assert_match(/unexpected/, error.message)
     end
   end
 end

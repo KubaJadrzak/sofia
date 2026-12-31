@@ -21,4 +21,4 @@ gem 'byebug'
 gem 'factory_bot'
 gem 'factory_bot-sorbet', require: 'factory_bot/sorbet'
 
-gem 'soren'
+gem 'soren', github: 'KubaJadrzak/soren', branch: 'feature/rewrite'

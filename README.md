@@ -32,10 +32,12 @@ Response codes in the `400–499` and `500–599` ranges are not raised as error
 | Error | Cause |
 |---|---|
 | `Sofia::Error::TimeoutError` | Read, write, or connection timeout |
-| `Sofia::Error::ConnectionFailed` | DNS failure, refused connection, network error |
-| `Sofia::Error::SSLError` | TLS handshake failure |
-| `Sofia::Error::ParserError` | Response body is not valid JSON |
-| `Sofia::Error::ArgumentError` | Invalid client or request configuration, such as an unknown option or a negative timeout |
+| `Sofia::Error::ConnectionFailed` | DNS failure, refused connection, network error, or a connection that closes before the whole response arrives |
+| `Sofia::Error::SSLError` | TLS handshake failure, such as a certificate that is not trusted |
+| `Sofia::Error::ParserError` | Response is not valid HTTP, cannot be decompressed, or has a body that is not valid JSON |
+| `Sofia::Error::ArgumentError` | Invalid client or request configuration, such as an unknown option, a negative timeout or a line break in a header |
+
+Both adapters raise these errors, and the original error of the HTTP library is available as `error.cause`.
 
 ## Adapters
 
@@ -65,7 +67,11 @@ client = Sofia.new(
 )
 ```
 
-Both adapters support all three timeout values.
+Both adapters support all three timeout values. With `:net_http`, `read_timeout` and `write_timeout` limit each wait for the server. With `:soren`, they limit the time for receiving the whole response and sending the whole request, so raise them for large downloads and uploads.
+
+## HTTPS
+
+Both adapters verify that the server's certificate comes from a trusted authority and belongs to the host in the URL. If your server uses a private authority, set the `SSL_CERT_FILE` environment variable to a file with its certificate. That file replaces the default one, so add the public authorities to it if you need them too.
 
 ## Example
 
@@ -124,11 +130,11 @@ end
 
 After checking out the repo, run `bin/setup` to install dependencies. Then, run `rake test` to run the tests. You can also run `bin/console` for an interactive prompt that will allow you to experiment.
 
-To install this gem onto your local machine, run `bundle exec rake install`. To release a new version, update the version number in `version.rb`, and then run `bundle exec rake release`, which will create a git tag for the version, push git commits and the created tag, and push the `.gem` file to [rubygems.org](https://rubygems.org).
+To install this gem onto your local machine, run `bundle exec rake install`. To release a new version, update the version number in `version.rb` and the changelog, commit, and push a tag with that version, such as `v0.2.0`. The release workflow then runs the checks and publishes the gem to [rubygems.org](https://rubygems.org).
 
 ## Contributing
 
-Bug reports and pull requests are welcome on GitHub at https://github.com/[USERNAME]/sofia. This project is intended to be a safe, welcoming space for collaboration, and contributors are expected to adhere to the [code of conduct](https://github.com/[USERNAME]/sofia/blob/master/CODE_OF_CONDUCT.md).
+Bug reports and pull requests are welcome on GitHub at https://github.com/KubaJadrzak/sofia. This project is intended to be a safe, welcoming space for collaboration, and contributors are expected to adhere to the [code of conduct](https://github.com/KubaJadrzak/sofia/blob/main/CODE_OF_CONDUCT.md).
 
 ## License
 
@@ -136,4 +142,4 @@ The gem is available as open source under the terms of the [MIT License](https:/
 
 ## Code of Conduct
 
-Everyone interacting in the Sofia project's codebases, issue trackers, chat rooms and mailing lists is expected to follow the [code of conduct](https://github.com/[USERNAME]/sofia/blob/master/CODE_OF_CONDUCT.md).
+Everyone interacting in the Sofia project's codebases, issue trackers, chat rooms and mailing lists is expected to follow the [code of conduct](https://github.com/KubaJadrzak/sofia/blob/main/CODE_OF_CONDUCT.md).

@@ -5,6 +5,7 @@ $LOAD_PATH.unshift File.expand_path('../lib', __dir__)
 require 'sofia'
 
 require 'minitest/autorun'
+require 'byebug'
 
 require 'factory_bot/sorbet'
 

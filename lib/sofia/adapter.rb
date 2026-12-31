@@ -2,15 +2,9 @@
 # frozen_string_literal: true
 
 module Sofia
-  module Adapter
-    # @interface
-    module Base
-      # @abstract
-      #: (Sofia::Request request) -> Sofia::Response
-      def call(request) = super
-    end
-  end
+  module Adapter; end
 end
 
+require_relative 'adapter/base'
 require_relative 'adapter/net_http'
 require_relative 'adapter/soren'

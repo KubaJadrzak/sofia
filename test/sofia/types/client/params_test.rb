@@ -99,6 +99,25 @@ module Sofia
 
           assert_equal expected, params.to_h
         end
+
+        #: -> void
+        def test_removes_param_when_nil_is_assigned
+          params = Sofia::Types::Client::Params.new('foo' => 'bar')
+          params['foo'] = nil
+
+          assert_equal({}, params.to_h)
+        end
+
+        #: -> void
+        def test_raises_when_array_is_assigned
+          params = Sofia::Types::Client::Params.new
+
+          error = assert_raises(Sofia::Error::ArgumentError) do
+            params['list'] = [1, 2]
+          end
+
+          assert_equal 'invalid param value for list', error.message
+        end
       end
     end
   end

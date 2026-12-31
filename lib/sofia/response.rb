@@ -42,8 +42,8 @@ module Sofia
       return if body.nil? || body.empty?
 
       JSON.parse(body)
-    rescue JSON::ParserError
-      raise Sofia::Error::ParserError
+    rescue JSON::ParserError => e
+      raise Sofia::Error::ParserError, e
     end
 
     #: -> bool

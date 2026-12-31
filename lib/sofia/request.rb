@@ -26,9 +26,12 @@ module Sofia
 
     #: -> String
     def url
-      query = params.to_s
       base = @base_url.to_s + path.to_s
-      query.empty? ? base : "#{base}?#{query}"
+      query = params.to_s
+      return base if query.empty?
+
+      separator = base.include?('?') ? '&' : '?'
+      "#{base}#{separator}#{query}"
     end
   end
 end

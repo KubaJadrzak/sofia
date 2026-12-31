@@ -6,14 +6,14 @@ module Sofia
     module Client
       class Adapter
 
-        #: Sofia::Adapter::Base
+        #: singleton(Sofia::Adapter::Base)
         attr_reader :klass
 
         #: (?untyped adapter) -> void
         def initialize(adapter = nil)
           name, klass = validate_and_set(adapter)
           @name = name #: Symbol
-          @klass = klass #: Sofia::Adapter::Base
+          @klass = klass #: singleton(Sofia::Adapter::Base)
         end
 
         #: -> Symbol
@@ -23,7 +23,7 @@ module Sofia
 
         private
 
-        #: (untyped adapter) -> [Symbol, Sofia::Adapter::Base]
+        #: (untyped adapter) -> [Symbol, singleton(Sofia::Adapter::Base)]
         def validate_and_set(adapter)
           case adapter
           when nil, :net_http, 'net_http'
