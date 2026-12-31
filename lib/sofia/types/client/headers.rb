@@ -4,7 +4,17 @@
 module Sofia
   module Types
     module Client
-      class Headers
+      class Headers < Shale::Type::Value
+        class << self
+          #: -> singleton(Headers)
+          def return_type = Headers
+
+          #: -> T::Types::Base
+          def setter_type = T::Utils.coerce(T::Hash[T.untyped, T.untyped])
+
+          #: (untyped value) -> Headers
+          def cast(value) = new(value)
+        end
 
         #: (?untyped headers) -> void
         def initialize(headers = {})
@@ -13,7 +23,7 @@ module Sofia
           @headers = defaults.merge(headers) #: Hash[String, String]
         end
 
-        #: (untyped key) -> void
+        #: (untyped key) -> String?
         def [](key)
           @headers[key.to_s]
         end
@@ -28,23 +38,24 @@ module Sofia
           @headers.dup
         end
 
-        #: () { ([String, String]) -> untyped } -> Hash[String, String]
-        def each(&block) # rubocop:disable Naming/BlockForwarding
-          @headers.each(&block) # rubocop:disable Naming/BlockForwarding
+        #: { ([String, String]) -> untyped } -> Hash[String, String]
+        def each(&)
+          @headers.each(&)
         end
 
         private
 
-        #: (untyped) -> Hash[String, String]
+        #: (untyped headers) -> Hash[String, String]
         def validate_and_normalize(headers)
-          Kernel.raise Sofia::Error::ArgumentError, 'headers must be a Hash' unless headers.is_a?(Hash)
-          normalized = {}
+          raise Sofia::Error::ArgumentError, 'headers must be a Hash' unless headers.is_a?(Hash)
+
+          normalized = {} #: Hash[String, String]
 
           headers.each do |key, value|
             next if value.nil?
 
             if value.is_a?(Hash) || value.is_a?(Array)
-              Kernel.raise Sofia::Error::ArgumentError, "invalid header value for #{key}"
+              raise Sofia::Error::ArgumentError, "invalid header value for #{key}"
             end
 
             normalized[key.to_s] = value.to_s

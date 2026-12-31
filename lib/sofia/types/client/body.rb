@@ -4,14 +4,24 @@
 module Sofia
   module Types
     module Client
-      class Body
+      class Body < Shale::Type::Value
+        class << self
+          #: -> singleton(Body)
+          def return_type = Body
 
-        #:  Hash[String, untyped]
+          #: -> T::Types::Base
+          def setter_type = T::Utils.coerce(T.nilable(T::Hash[T.untyped, T.untyped]))
+
+          #: (untyped value) -> Body
+          def cast(value) = new(value)
+        end
+
+        #: Hash[String, untyped]
         attr_reader :body
 
-        #: (?untyped? body) -> void
+        #: (?untyped body) -> void
         def initialize(body = nil)
-          @body = validate_and_normalize(body) #:  Hash[String, untyped]
+          @body = validate_and_normalize(body) #: Hash[String, untyped]
         end
 
         #: -> Hash[String, untyped]
@@ -21,11 +31,12 @@ module Sofia
 
         private
 
-        #: (untyped? body) -> Hash[String, untyped]
+        #: (untyped body) -> Hash[String, untyped]
         def validate_and_normalize(body)
           return {} unless body
 
-          Kernel.raise Sofia::Error::ArgumentError, 'body must be a Hash' unless body.is_a?(Hash)
+          raise Sofia::Error::ArgumentError, 'body must be a Hash' unless body.is_a?(Hash)
+
           body.each_with_object({}) do |(key, value), acc|
             next if value.nil?
 
@@ -41,7 +52,7 @@ module Sofia
           end
         end
 
-        #: (Array[untyped]) -> Array[untyped]
+        #: (Array[untyped] array) -> Array[untyped]
         def validate_and_normalize_array(array)
           array.each_with_object([]) do |value, acc|
             next if value.nil?

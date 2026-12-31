@@ -4,6 +4,12 @@
 require 'uri'
 require 'net/http'
 require 'json'
+# Soren overrides Object#blank?, so it has to load before ActiveSupport defines its own.
+require 'soren'
+require 'active_model'
+require 'shale'
+require 'shale/builder'
+require 'shale/builder/nested_validations'
 require 'sorbet-runtime'
 require 'byebug'
 

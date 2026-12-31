@@ -3,7 +3,9 @@
 
 module Sofia
   module Adapter
-    class NetHTTP < Base
+    class NetHTTP
+      extend Base
+
       class << self
 
         NET_HTTP_EXCEPTIONS = [
@@ -38,20 +40,31 @@ module Sofia
         def configure_http(uri, request)
           http = Net::HTTP.new(uri.host, uri.port)
           http.use_ssl      = uri.scheme == 'https'
-          http.read_timeout = request.options.read_timeout.to_f
-          http.write_timeout = request.options.write_timeout.to_f
-          http.open_timeout  = request.options.connection_timeout.to_f
+          http.read_timeout = request.options.read_timeout
+          http.write_timeout = request.options.write_timeout
+          http.open_timeout  = request.options.connection_timeout
           http
         end
 
         #: (URI::HTTP uri, Sofia::Request request) -> Net::HTTPRequest
         def build_request(uri, request)
-          klass = Net::HTTP.const_get(request.http_method.capitalize)
-          net_req = klass.new(uri.request_uri)
+          net_req = request_class(request.http_method).new(uri.request_uri)
           request.headers.each { |k, v| net_req[k] = v }
           body_hash = request.body.to_h
           net_req.body = JSON.dump(body_hash) unless body_hash.empty? || request.http_method == :get
           net_req
+        end
+
+        #: (Symbol http_method) -> singleton(Net::HTTPRequest)
+        def request_class(http_method)
+          case http_method
+          when :get then Net::HTTP::Get
+          when :post then Net::HTTP::Post
+          when :put then Net::HTTP::Put
+          when :patch then Net::HTTP::Patch
+          when :delete then Net::HTTP::Delete
+          else raise Sofia::Error::ArgumentError, "unsupported HTTP method #{http_method}"
+          end
         end
 
         #: (Net::HTTPResponse response, Sofia::Request request) -> Sofia::Response

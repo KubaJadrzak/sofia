@@ -1,5 +1,20 @@
 ## [Unreleased]
 
+### Added
+
+- RBI files for the attributes of `Sofia::Request` and `Sofia::Options`, so that Sorbet knows them in projects that use Sofia.
+
+### Changed
+
+- `Sofia::Request` and `Sofia::Options` are Shale mappers. Sofia now depends on `activemodel`, `shale`, `shale-builder` and `sorbet-runtime`, and requires Ruby 3.2.
+- `Sofia::Options` returns its timeouts as `Float`.
+- `Sofia::Adapter::Base` is an interface, so an adapter extends it instead of inheriting from it.
+- An unknown option raises `Sofia::Error::ArgumentError` instead of Ruby's `ArgumentError`.
+
+### Removed
+
+- `Sofia::Types::Options::Timeout::Base`, `Read`, `Write` and `Connection`. `Sofia::Types::Options::Timeout` replaces them.
+
 ## [0.1.5] - 2026-04-20
 
 ### Fixed

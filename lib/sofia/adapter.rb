@@ -3,17 +3,11 @@
 
 module Sofia
   module Adapter
-    # @abstract
-    class Base
-      class << self
-        extend T::Sig
-        extend T::Helpers
-
-        abstract!
-
-        sig { abstract.params(request: Sofia::Request).returns(Sofia::Response) }
-        def call(request); end
-      end
+    # @interface
+    module Base
+      # @abstract
+      #: (Sofia::Request request) -> Sofia::Response
+      def call(request) = super
     end
   end
 end

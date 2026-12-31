@@ -177,3 +177,5 @@ Style/MethodCalledOnDoEndBlock:
   Enabled: false
 Lint/SuppressedException:
   Enabled: false
+Lint/UselessMethodDefinition:
+  Enabled: false

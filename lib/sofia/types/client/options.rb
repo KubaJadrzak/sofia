@@ -16,16 +16,26 @@ module Sofia
 
         private
 
-        #: (untyped) -> Sofia::Options
+        #: (untyped options) -> Sofia::Options
         def build(options)
           case options
           when nil
             Sofia::Options.new
           when Hash
-            Sofia::Options.new(**options)
+            build_from_hash(options)
           else
-            Kernel.raise Sofia::Error::ArgumentError, "options must be a Hash, got #{options.class}"
+            raise Sofia::Error::ArgumentError, "options must be a Hash, got #{options.class}"
           end
+        end
+
+        #: (Hash[untyped, untyped] hash) -> Sofia::Options
+        def build_from_hash(hash)
+          options = Sofia::Options.new(**hash.compact)
+          raise Sofia::Error::ArgumentError, options.errors.full_messages.join(', ') unless options.valid?
+
+          options
+        rescue Shale::UnknownAttributeError => e
+          raise Sofia::Error::ArgumentError, e.message
         end
       end
     end

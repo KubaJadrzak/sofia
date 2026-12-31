@@ -2,7 +2,6 @@
 
 source 'https://rubygems.org'
 
-# Specify your gem's dependencies in sofia.gemspec
 gemspec
 
 gem 'irb'
@@ -20,5 +19,6 @@ gem 'tapioca'
 
 gem 'byebug'
 gem 'factory_bot'
+gem 'factory_bot-sorbet', require: 'factory_bot/sorbet'
 
 gem 'soren'

@@ -4,15 +4,24 @@
 module Sofia
   module Types
     module Client
-      class Params
-        extend T::Sig
+      class Params < Shale::Type::Value
+        class << self
+          #: -> singleton(Params)
+          def return_type = Params
+
+          #: -> T::Types::Base
+          def setter_type = T::Utils.coerce(T.nilable(T::Hash[T.untyped, T.untyped]))
+
+          #: (untyped value) -> Params
+          def cast(value) = new(value)
+        end
 
         #: (?untyped params) -> void
-        def initialize(params = {}) # rubocop:disable Style/OptionHash
+        def initialize(params = nil)
           @params = validate_and_normalize(params || {}) #: Hash[String, String]
         end
 
-        #: (untyped key) -> void
+        #: (untyped key) -> String?
         def [](key)
           @params[key.to_s]
         end
@@ -34,16 +43,17 @@ module Sofia
 
         private
 
-        #: (untyped) -> Hash[String, String]
-        def validate_and_normalize(headers)
-          Kernel.raise Sofia::Error::ArgumentError, 'params must be a Hash' unless headers.is_a?(Hash)
-          normalized = {}
+        #: (untyped params) -> Hash[String, String]
+        def validate_and_normalize(params)
+          raise Sofia::Error::ArgumentError, 'params must be a Hash' unless params.is_a?(Hash)
 
-          headers.each do |key, value|
+          normalized = {} #: Hash[String, String]
+
+          params.each do |key, value|
             next if value.nil?
 
             if value.is_a?(Hash) || value.is_a?(Array)
-              Kernel.raise Sofia::Error::ArgumentError, "invalid param value for #{key}"
+              raise Sofia::Error::ArgumentError, "invalid param value for #{key}"
             end
 
             normalized[key.to_s] = value.to_s

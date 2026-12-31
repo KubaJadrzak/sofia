@@ -1,9 +1,12 @@
+# typed: strict
 # frozen_string_literal: true
 
 FactoryBot.define do
+  #: self as untyped
+
   factory :request, class: 'Sofia::Request' do
     http_method { :get }
-    base_url    { 'https://api.example.com' }
+    base_url    { Sofia::Types::Client::BaseUrl.new('https://api.example.com') }
     path        { '/resource' }
     headers     { { 'Accept' => 'application/json' } }
     params      { { page: 1 } }
@@ -36,16 +39,14 @@ FactoryBot.define do
     end
 
     initialize_with do
-      req = new(
+      new(
         http_method: http_method,
         base_url:    base_url,
-        options:     Sofia::Options.new,
+        path:        path,
+        headers:     headers,
+        params:      params,
+        body:        body,
       )
-      req.path    = path
-      req.headers = headers
-      req.params  = params
-      req.body    = body
-      req
     end
   end
 end

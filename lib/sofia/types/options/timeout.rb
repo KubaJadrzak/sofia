@@ -4,12 +4,23 @@
 module Sofia
   module Types
     module Options
-      module Timeout; end
+      class Timeout < Shale::Type::Value
+        class << self
+          #: -> singleton(Float)
+          def return_type = Float
+
+          #: -> singleton(Numeric)
+          def setter_type = Numeric
+
+          #: (untyped value) -> Float?
+          def cast(value)
+            return if value.nil?
+            raise Sofia::Error::ArgumentError, "timeout must be a number, got #{value.inspect}" unless value.is_a?(Numeric)
+
+            value.to_f
+          end
+        end
+      end
     end
   end
 end
-
-require_relative 'timeout/base'
-require_relative 'timeout/read'
-require_relative 'timeout/write'
-require_relative 'timeout/connection'

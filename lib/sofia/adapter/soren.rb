@@ -1,29 +1,23 @@
 # typed: strict
 # frozen_string_literal: true
 
-require 'soren'
-
 module Sofia
   module Adapter
-    class Soren < Base
+    class Soren
+      extend Base
+
       class << self
 
-        SOREN_CONNECTION_EXCEPTIONS = T.let(
-          [
-            ::Soren::Error::ConnectionError,
-            ::Soren::Error::ConnectionRefused,
-            ::Soren::Error::DNSFailure,
-          ].freeze,
-          T::Array[T.class_of(::Soren::Error::Base)],
-        )
+        SOREN_CONNECTION_EXCEPTIONS = [
+          ::Soren::Error::ConnectionError,
+          ::Soren::Error::ConnectionRefused,
+          ::Soren::Error::DNSFailure,
+        ].freeze #: Array[singleton(::Soren::Error::Base)]
 
-        SOREN_TIMEOUT_EXCEPTIONS = T.let(
-          [
-            ::Soren::Error::TimeoutError,
-            ::Soren::Error::ReadTimeout,
-          ].freeze,
-          T::Array[T.class_of(::Soren::Error::Base)],
-        )
+        SOREN_TIMEOUT_EXCEPTIONS = [
+          ::Soren::Error::TimeoutError,
+          ::Soren::Error::ReadTimeout,
+        ].freeze #: Array[singleton(::Soren::Error::Base)]
 
         # @override
         #: (Sofia::Request request) -> Sofia::Response
@@ -52,9 +46,9 @@ module Sofia
             port:    uri.port,
             scheme:  uri.scheme,
             options: {
-              connect_timeout: request.options.connection_timeout.to_f,
-              read_timeout:    request.options.read_timeout.to_f,
-              write_timeout:   request.options.write_timeout.to_f,
+              connect_timeout: request.options.connection_timeout,
+              read_timeout:    request.options.read_timeout,
+              write_timeout:   request.options.write_timeout,
             },
           )
         end

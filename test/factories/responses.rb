@@ -1,6 +1,9 @@
+# typed: strict
 # frozen_string_literal: true
 
 FactoryBot.define do
+  #: self as untyped
+
   factory :response, class: 'Sofia::Response' do
     status   { 200 }
     headers  { { 'Content-Type' => ['application/json'] } }

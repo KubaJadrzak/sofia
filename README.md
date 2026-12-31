@@ -12,14 +12,14 @@ Initialize a client with a `base_url` and an optional `adapter` (defaults to `:n
 @client = Sofia.new(base_url: base_url, adapter: adapter)
 ```
 
-Call the desired HTTP method via `send` with a configuration block. The supported methods are `get`, `post`, `put`, `patch`, and `delete`:
+Call the desired HTTP method with a configuration block. The supported methods are `get`, `post`, `put`, `patch`, and `delete`:
 
 ```rb
-response = @client.send(method) do |req|
+response = @client.post do |req|
   req.path = path
   req.headers['Accept'] = 'application/json'
   req.headers['Authorization'] = "Basic #{encoded_credentials}"
-  req.body = body if body
+  req.body = body
 end
 ```
 
@@ -35,6 +35,7 @@ Response codes in the `400–499` and `500–599` ranges are not raised as error
 | `Sofia::Error::ConnectionFailed` | DNS failure, refused connection, network error |
 | `Sofia::Error::SSLError` | TLS handshake failure |
 | `Sofia::Error::ParserError` | Response body is not valid JSON |
+| `Sofia::Error::ArgumentError` | Invalid client or request configuration, such as an unknown option or a negative timeout |
 
 ## Adapters
 

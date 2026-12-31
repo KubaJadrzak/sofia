@@ -4,7 +4,17 @@
 module Sofia
   module Types
     module Client
-      class Path
+      class Path < Shale::Type::Value
+        class << self
+          #: -> singleton(Path)
+          def return_type = Path
+
+          #: -> singleton(String)
+          def setter_type = String
+
+          #: (untyped value) -> Path
+          def cast(value) = new(value)
+        end
 
         #: (?untyped path) -> void
         def initialize(path = '/')
@@ -18,9 +28,9 @@ module Sofia
 
         private
 
-        #: (untyped) -> String
+        #: (untyped path) -> String
         def validate_and_normalize(path)
-          Kernel.raise Sofia::Error::ArgumentError, 'path must be a String' unless path.is_a?(String)
+          raise Sofia::Error::ArgumentError, 'path must be a String' unless path.is_a?(String)
 
           path.start_with?('/') ? path : "/#{path}"
         end
