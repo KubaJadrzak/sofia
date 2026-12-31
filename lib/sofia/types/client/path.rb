@@ -4,25 +4,33 @@
 module Sofia
   module Types
     module Client
-      class Path
+      #: [Value = String]
+      class Path < Attribute
+        class << self
+          # @override
+          #: -> singleton(String)
+          def setter_type = String
+        end
 
         #: (?untyped path) -> void
         def initialize(path = '/')
-          @path = validate_and_normalize(path).freeze #: String
+          super
         end
 
         #: -> String
         def to_s
-          @path
+          @value
         end
 
         private
 
-        #: (untyped) -> String
+        # @override
+        #: (untyped path) -> String
         def validate_and_normalize(path)
-          Kernel.raise Sofia::Error::ArgumentError, 'path must be a String' unless path.is_a?(String)
+          raise Sofia::Error::ArgumentError, 'path must be a String' unless path.is_a?(String)
 
-          path.start_with?('/') ? path : "/#{path}"
+          normalized = path.start_with?('/') ? path.dup : "/#{path}"
+          normalized.freeze
         end
       end
     end

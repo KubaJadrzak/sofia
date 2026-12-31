@@ -2,13 +2,12 @@
 
 source 'https://rubygems.org'
 
-# Specify your gem's dependencies in sofia.gemspec
 gemspec
 
 gem 'irb'
 gem 'rake', '~> 13.0'
 
-gem 'minitest', '~> 5.16'
+gem 'minitest', '~> 6.1'
 gem 'mocha', require: false
 
 gem 'rubocop', '~> 1.21'
@@ -20,5 +19,6 @@ gem 'tapioca'
 
 gem 'byebug'
 gem 'factory_bot'
+gem 'factory_bot-sorbet', require: 'factory_bot/sorbet'
 
-gem 'soren'
+gem 'soren', github: 'KubaJadrzak/soren', branch: 'feature/rewrite'

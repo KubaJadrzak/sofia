@@ -5,57 +5,14 @@ module Sofia
   module Adapter
     class NetHTTP < Base
       class << self
-
-        NET_HTTP_EXCEPTIONS = [
-          IOError, Errno::ECONNREFUSED, Errno::ECONNRESET, SocketError,
-        ].freeze
-
-        TIMEOUT_EXCEPTIONS = [
-          Net::OpenTimeout, Net::ReadTimeout, Errno::ETIMEDOUT,
-        ].freeze
-
-        # @override
-        #: (Sofia::Request request) -> Sofia::Response
-        def call(request)
-          uri = parse_uri(request.url)
-          http = configure_http(uri, request)
-          net_req = build_request(uri, request)
-          response = perform_request(http, net_req)
-          adapt_response(response, request)
-        end
-
         private
 
-        #: (String url) -> URI::HTTP
-        def parse_uri(url)
-          uri = URI.parse(url)
-          raise Sofia::Error::ArgumentError, 'only HTTP(S) URLs are supported' unless uri.is_a?(URI::HTTP)
+        # @override
+        #: (URI::HTTP uri, Sofia::Request request) -> Sofia::Response
+        def perform_request(uri, request)
+          net_request = build_request(uri, request)
+          response = build_connection(uri, request.options).start { |connection| exchange(connection, net_request) }
 
-          uri
-        end
-
-        #: (URI::HTTP uri, Sofia::Request request) -> Net::HTTP
-        def configure_http(uri, request)
-          http = Net::HTTP.new(uri.host, uri.port)
-          http.use_ssl      = uri.scheme == 'https'
-          http.read_timeout = request.options.read_timeout.to_f
-          http.write_timeout = request.options.write_timeout.to_f
-          http.open_timeout  = request.options.connection_timeout.to_f
-          http
-        end
-
-        #: (URI::HTTP uri, Sofia::Request request) -> Net::HTTPRequest
-        def build_request(uri, request)
-          klass = Net::HTTP.const_get(request.http_method.capitalize)
-          net_req = klass.new(uri.request_uri)
-          request.headers.each { |k, v| net_req[k] = v }
-          body_hash = request.body.to_h
-          net_req.body = JSON.dump(body_hash) unless body_hash.empty? || request.http_method == :get
-          net_req
-        end
-
-        #: (Net::HTTPResponse response, Sofia::Request request) -> Sofia::Response
-        def adapt_response(response, request)
           Sofia::Response.new(
             status:   response.code.to_i,
             headers:  response.to_hash,
@@ -64,17 +21,68 @@ module Sofia
           )
         end
 
-        #: (Net::HTTP http, Net::HTTPRequest net_req) -> Net::HTTPResponse
-        def perform_request(http, net_req)
-          http.request(net_req)
-        rescue OpenSSL::SSL::SSLError => e
-          raise Sofia::Error::SSLError, e
-        rescue *NET_HTTP_EXCEPTIONS => e
-          raise Sofia::Error::ConnectionFailed, e
-        rescue *TIMEOUT_EXCEPTIONS => e
-          raise Sofia::Error::TimeoutError, e
+        # @override
+        #: -> Array[singleton(StandardError)]
+        def ssl_errors = [OpenSSL::SSL::SSLError]
+
+        # @override
+        #: -> Array[singleton(StandardError)]
+        def timeout_errors = [Net::OpenTimeout, Net::ReadTimeout, Net::WriteTimeout, Errno::ETIMEDOUT]
+
+        # @override
+        #: -> Array[singleton(StandardError)]
+        def connection_errors = [IOError, SystemCallError, SocketError, Net::ProtocolError]
+
+        # @override
+        #: -> Array[singleton(StandardError)]
+        def parser_errors = [Net::HTTPBadResponse, Net::HTTPHeaderSyntaxError, Zlib::Error]
+
+        # @override
+        #: -> Array[singleton(StandardError)]
+        def argument_errors = [::ArgumentError]
+
+        #: (URI::HTTP uri, Sofia::Options options) -> Net::HTTP
+        def build_connection(uri, options)
+          connection = Net::HTTP.new(uri.hostname, uri.port)
+          connection.use_ssl = uri.scheme == 'https'
+          connection.open_timeout = options.connection_timeout
+          connection.read_timeout = options.read_timeout
+          connection.write_timeout = options.write_timeout
+          connection.ignore_eof = false
+          connection.max_retries = 0
+          connection
         end
 
+        #: (URI::HTTP uri, Sofia::Request request) -> Net::HTTPRequest
+        def build_request(uri, request)
+          net_request = request_class(request.http_method).new(uri.request_uri)
+          net_request['Connection'] = 'close'
+          request.headers.each { |name, value| net_request[name] = value }
+          net_request.body = json_body(request)
+          net_request
+        end
+
+        #: (Net::HTTP connection, Net::HTTPRequest net_request) -> Net::HTTPResponse
+        def exchange(connection, net_request)
+          connection.request(net_request) { |response| response.decode_content = true }
+        rescue OpenSSL::SSL::SSLError => e
+          # After the handshake, only an alert from the server is about TLS, such as a missing client certificate.
+          raise if e.message.include?('alert')
+
+          raise Sofia::Error::ConnectionFailed, e
+        end
+
+        #: (Symbol http_method) -> singleton(Net::HTTPRequest)
+        def request_class(http_method)
+          case http_method
+          when :get then Net::HTTP::Get
+          when :post then Net::HTTP::Post
+          when :put then Net::HTTP::Put
+          when :patch then Net::HTTP::Patch
+          when :delete then Net::HTTP::Delete
+          else raise Sofia::Error::ArgumentError, "unsupported HTTP method #{http_method}"
+          end
+        end
       end
     end
   end

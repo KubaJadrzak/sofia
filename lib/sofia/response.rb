@@ -4,6 +4,8 @@
 module Sofia
   class Response
 
+    #: type json = String | Integer | Float | bool | Array[untyped] | Hash[String, untyped] | nil
+
     #: Integer
     attr_reader :status
 
@@ -34,14 +36,14 @@ module Sofia
       !success?
     end
 
-    #: -> JSONValue?
+    #: -> json
     def body
       body = raw_body
       return if body.nil? || body.empty?
 
       JSON.parse(body)
-    rescue JSON::ParserError
-      raise Sofia::Error::ParserError
+    rescue JSON::ParserError => e
+      raise Sofia::Error::ParserError, e
     end
 
     #: -> bool

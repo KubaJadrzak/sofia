@@ -4,53 +4,54 @@
 module Sofia
   module Types
     module Client
-      class Headers
+      #: [Value = Hash[String, String]]
+      class Headers < StringHash
+        NAME = /\A[\w!#$%&'*+\-.^`|~]+\z/
+
+        class << self
+          # @override
+          #: -> T::Types::Base
+          def setter_type = T::Utils.coerce(T::Hash[T.untyped, T.untyped])
+        end
 
         #: (?untyped headers) -> void
         def initialize(headers = {})
-          defaults = { 'Content-Type' => 'application/json', 'Accept' => 'application/json' }
-          headers = validate_and_normalize(headers)
-          @headers = defaults.merge(headers) #: Hash[String, String]
+          super
         end
 
-        #: (untyped key) -> void
-        def [](key)
-          @headers[key.to_s]
-        end
-
-        #: (untyped key, untyped value) -> void
-        def []=(key, value)
-          @headers[key.to_s] = value.to_s
-        end
-
-        #: -> Hash[String, String]
-        def to_h
-          @headers.dup
-        end
-
-        #: () { ([String, String]) -> untyped } -> Hash[String, String]
-        def each(&block) # rubocop:disable Naming/BlockForwarding
-          @headers.each(&block) # rubocop:disable Naming/BlockForwarding
+        #: { ([String, String]) -> untyped } -> Hash[String, String]
+        def each(&)
+          @value.each(&)
         end
 
         private
 
-        #: (untyped) -> Hash[String, String]
-        def validate_and_normalize(headers)
-          Kernel.raise Sofia::Error::ArgumentError, 'headers must be a Hash' unless headers.is_a?(Hash)
-          normalized = {}
+        # @override
+        #: -> String
+        def name = 'header'
 
-          headers.each do |key, value|
-            next if value.nil?
+        # @override
+        #: -> Hash[String, String]
+        def defaults = { 'Content-Type' => 'application/json', 'Accept' => 'application/json' }
 
-            if value.is_a?(Hash) || value.is_a?(Array)
-              Kernel.raise Sofia::Error::ArgumentError, "invalid header value for #{key}"
-            end
-
-            normalized[key.to_s] = value.to_s
+        # @override
+        #: (Hash[String, String] hash, untyped key, untyped value) -> void
+        def assign(hash, key, value)
+          unless key.to_s.valid_encoding? && key.to_s.match?(NAME)
+            raise Sofia::Error::ArgumentError, "invalid header name #{key.to_s.inspect}"
           end
 
-          normalized
+          if value.to_s.include?("\r") || value.to_s.include?("\n")
+            raise Sofia::Error::ArgumentError, "header #{key.to_s.inspect} must not contain line breaks"
+          end
+
+          super
+        end
+
+        # @override
+        #: (Hash[String, String] hash, untyped key) -> String
+        def find_key(hash, key)
+          hash.keys.find { |existing_key| existing_key.casecmp?(key.to_s) } || key.to_s
         end
       end
     end

@@ -13,4 +13,9 @@ require 'rubocop/rake_task'
 
 RuboCop::RakeTask.new
 
+task :rbi do
+  sh 'bundle exec tapioca dsl --only=Tapioca::Compilers::Shale --outdir=rbi'
+  sh 'bundle exec tapioca dsl --exclude=Tapioca::Compilers::Shale'
+end
+
 task default: %i[test]

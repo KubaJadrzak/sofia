@@ -4,28 +4,31 @@
 module Sofia
   module Types
     module Client
-      class Options
-
+      #: [Value = Sofia::Options]
+      class Options < Base
         #: Sofia::Options
         attr_reader :value
 
         #: (?untyped options) -> void
         def initialize(options = nil)
-          @value = build(options) #: Sofia::Options
+          super
         end
 
         private
 
-        #: (untyped) -> Sofia::Options
-        def build(options)
-          case options
-          when nil
-            Sofia::Options.new
-          when Hash
-            Sofia::Options.new(**options)
-          else
-            Kernel.raise Sofia::Error::ArgumentError, "options must be a Hash, got #{options.class}"
+        # @override
+        #: (untyped options) -> Sofia::Options
+        def validate_and_normalize(options)
+          unless options.nil? || options.is_a?(Hash)
+            raise Sofia::Error::ArgumentError, "options must be a Hash, got #{options.class}"
           end
+
+          result = Sofia::Options.new(**options.to_h.compact)
+          raise Sofia::Error::ArgumentError, result.errors.full_messages.join(', ') unless result.valid?
+
+          result.freeze
+        rescue Shale::UnknownAttributeError => e
+          raise Sofia::Error::ArgumentError, e
         end
       end
     end

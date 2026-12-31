@@ -4,38 +4,36 @@
 module Sofia
   module Types
     module Client
-      class Adapter
-
-        #: singleton(Sofia::Adapter::Base)
-        attr_reader :klass
-
+      #: [Value = [Symbol, singleton(Sofia::Adapter::Base)]]
+      class Adapter < Base
         #: (?untyped adapter) -> void
-        def initialize(adapter = :net_http)
-          name, klass = validate_and_set(adapter || :net_http)
-          @name  = T.let(name, Symbol)
-          @klass = T.let(klass, T.class_of(Sofia::Adapter::Base))
+        def initialize(adapter = nil)
+          super
         end
 
         #: -> Symbol
         def to_sym
-          @name
+          @value[0]
+        end
+
+        #: -> singleton(Sofia::Adapter::Base)
+        def klass
+          @value[1]
         end
 
         private
 
-        #: (untyped) -> [Symbol, singleton(Sofia::Adapter::Base)]
-        def validate_and_set(adapter)
-          case adapter&.to_sym
-          when :net_http
+        # @override
+        #: (untyped adapter) -> [Symbol, singleton(Sofia::Adapter::Base)]
+        def validate_and_normalize(adapter)
+          case adapter
+          when nil, :net_http, 'net_http'
             [:net_http, Sofia::Adapter::NetHTTP]
-          when :soren
+          when :soren, 'soren'
             [:soren, Sofia::Adapter::Soren]
           else
-            Kernel.raise Sofia::Error::ArgumentError, "unknown adapter #{adapter}"
+            raise Sofia::Error::ArgumentError, "unknown adapter #{adapter}"
           end
-
-        rescue NoMethodError
-          Kernel.raise Sofia::Error::ArgumentError, "unknown adapter #{adapter}"
         end
       end
     end

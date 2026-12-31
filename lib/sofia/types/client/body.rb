@@ -4,56 +4,51 @@
 module Sofia
   module Types
     module Client
-      class Body
+      #: [Value = Hash[String, untyped]]
+      class Body < Attribute
+        class << self
+          # @override
+          #: -> T::Types::Base
+          def setter_type = T::Utils.coerce(T.nilable(T::Hash[T.untyped, T.untyped]))
+        end
 
-        #:  Hash[String, untyped]
-        attr_reader :body
-
-        #: (?untyped? body) -> void
+        #: (?untyped body) -> void
         def initialize(body = nil)
-          @body = validate_and_normalize(body) #:  Hash[String, untyped]
+          super
+        end
+
+        #: -> Hash[String, untyped]
+        def body
+          @value
         end
 
         #: -> Hash[String, untyped]
         def to_h
-          @body.dup
+          @value.dup
         end
 
         private
 
-        #: (untyped? body) -> Hash[String, untyped]
+        # @override
+        #: (untyped body) -> Hash[String, untyped]
         def validate_and_normalize(body)
-          return {} unless body
+          return {} if body.nil?
+          raise Sofia::Error::ArgumentError, 'body must be a Hash' unless body.is_a?(Hash)
 
-          Kernel.raise Sofia::Error::ArgumentError, 'body must be a Hash' unless body.is_a?(Hash)
-          body.each_with_object({}) do |(key, value), acc|
-            next if value.nil?
-
-            acc[key.to_s] =
-              case value
-              when Hash
-                validate_and_normalize(value)
-              when Array
-                validate_and_normalize_array(value)
-              else
-                value
-              end
-          end
+          normalize_hash(body)
         end
 
-        #: (Array[untyped]) -> Array[untyped]
-        def validate_and_normalize_array(array)
-          array.each_with_object([]) do |value, acc|
-            next if value.nil?
+        #: (Hash[untyped, untyped] hash) -> Hash[String, untyped]
+        def normalize_hash(hash)
+          hash.compact.to_h { |key, value| [key.to_s, normalize(value)] }
+        end
 
-            acc << case value
-                   when Hash
-                     validate_and_normalize(value)
-                   when Array
-                     validate_and_normalize_array(value)
-                   else
-                     value
-                   end
+        #: (untyped value) -> untyped
+        def normalize(value)
+          case value
+          when Hash then normalize_hash(value)
+          when Array then value.compact.map { |item| normalize(item) }
+          else value
           end
         end
       end
