@@ -8,6 +8,7 @@ module Sofia
       class << self
         extend T::Sig
         extend T::Helpers
+
         abstract!
 
         sig { abstract.params(request: Sofia::Request).returns(Sofia::Response) }
