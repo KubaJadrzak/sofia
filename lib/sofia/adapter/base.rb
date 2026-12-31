@@ -8,7 +8,8 @@ module Sofia
       class << self
         #: (Sofia::Request request) -> Sofia::Response
         def call(request)
-          perform_request(parse_uri(request.url), request)
+          uri = URI.parse(request.url) #: as URI::HTTP
+          perform_request(uri, request)
         rescue *ssl_errors => e
           raise Sofia::Error::SSLError, e
         # HTTP libraries make some timeouts a kind of connection error, so timeouts have to come first.
@@ -18,7 +19,7 @@ module Sofia
           raise Sofia::Error::ConnectionFailed, e
         rescue *parser_errors => e
           raise Sofia::Error::ParserError, e
-        rescue *argument_errors => e
+        rescue URI::InvalidURIError, JSON::JSONError, *argument_errors => e
           raise Sofia::Error::ArgumentError, e
         end
 
@@ -44,23 +45,16 @@ module Sofia
         #: -> Array[singleton(StandardError)]
         def parser_errors = super
 
+        # @abstract
         #: -> Array[singleton(StandardError)]
-        def argument_errors = []
-
-        #: (String url) -> URI::HTTP
-        def parse_uri(url)
-          uri = URI.parse(url)
-          raise Sofia::Error::ArgumentError, 'only HTTP(S) URLs are supported' unless uri.is_a?(URI::HTTP)
-
-          uri
-        end
+        def argument_errors = super
 
         #: (Sofia::Request request) -> String?
         def json_body(request)
           body = request.body.to_h
           return if body.empty? || request.http_method == :get
 
-          JSON.dump(body)
+          JSON.generate(body)
         end
       end
     end

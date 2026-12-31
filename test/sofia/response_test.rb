@@ -55,6 +55,7 @@ module Sofia
       assert_equal false, response.success?
       assert_equal true, response.failure?
       assert_equal true, response.client_error?
+      assert_equal false, response.server_error?
       assert_equal body['error'], 'bad_request'
     end
 
@@ -65,6 +66,7 @@ module Sofia
 
       assert_equal false, response.success?
       assert_equal true, response.failure?
+      assert_equal false, response.client_error?
       assert_equal true, response.server_error?
       assert_equal body['error'], 'internal_server_error'
     end
@@ -81,6 +83,31 @@ module Sofia
       end
 
       assert_match(/unexpected/, error.message)
+    end
+
+    #: -> void
+    def test_redirect_is_neither_success_nor_error
+      response = f.response(:build, status: 302)
+
+      assert_equal false, response.success?
+      assert_equal true, response.failure?
+      assert_equal false, response.client_error?
+      assert_equal false, response.server_error?
+    end
+
+    #: -> void
+    def test_body_is_nil_when_response_has_no_body
+      response = f.response(:build, :no_content)
+
+      assert_equal true, response.success?
+      assert_nil response.body
+    end
+
+    #: -> void
+    def test_body_is_nil_when_raw_body_is_empty
+      response = f.response(:build, raw_body: '')
+
+      assert_nil response.body
     end
   end
 end

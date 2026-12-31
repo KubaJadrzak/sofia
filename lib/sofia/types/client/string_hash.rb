@@ -6,7 +6,7 @@ module Sofia
     module Client
       # @abstract
       #: [Value = Hash[String, String]]
-      class StringHash < Base
+      class StringHash < Attribute
         #: (untyped key) -> String?
         def [](key)
           @value[find_key(@value, key)]

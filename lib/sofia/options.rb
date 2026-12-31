@@ -11,6 +11,6 @@ module Sofia
     attribute :write_timeout, Sofia::Types::Options::Timeout, default: -> { Sofia::Defaults::Timeouts::WRITE_TIMEOUT }
     attribute :connection_timeout, Sofia::Types::Options::Timeout, default: -> { Sofia::Defaults::Timeouts::CONNECTION_TIMEOUT }
 
-    validates :read_timeout, :write_timeout, :connection_timeout, numericality: { greater_than: 0 }
+    validates :read_timeout, :write_timeout, :connection_timeout, numericality: { only_numeric: true, greater_than: 0, less_than: Float::INFINITY }
   end
 end

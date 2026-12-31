@@ -5,7 +5,7 @@ module Sofia
   module Types
     module Client
       #: [Value = String]
-      class Path < Base
+      class Path < Attribute
         class << self
           # @override
           #: -> singleton(String)

@@ -6,6 +6,8 @@ module Sofia
     module Client
       #: [Value = Hash[String, String]]
       class Headers < StringHash
+        NAME = /\A[\w!#$%&'*+\-.^`|~]+\z/
+
         class << self
           # @override
           #: -> T::Types::Base
@@ -35,7 +37,11 @@ module Sofia
         # @override
         #: (Hash[String, String] hash, untyped key, untyped value) -> void
         def assign(hash, key, value)
-          if "#{key}#{value}".b.match?(/[\r\n]/)
+          unless key.to_s.valid_encoding? && key.to_s.match?(NAME)
+            raise Sofia::Error::ArgumentError, "invalid header name #{key.to_s.inspect}"
+          end
+
+          if value.to_s.include?("\r") || value.to_s.include?("\n")
             raise Sofia::Error::ArgumentError, "header #{key.to_s.inspect} must not contain line breaks"
           end
 

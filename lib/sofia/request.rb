@@ -10,6 +10,15 @@ module Sofia
     attribute :headers, Sofia::Types::Client::Headers, default: -> { {} }
     attribute :body, Sofia::Types::Client::Body
 
+    class << self
+      #: (http_method: Symbol, base_url: Sofia::Types::Client::BaseUrl, ?options: Sofia::Options) { (instance request) -> untyped } -> instance
+      def build(http_method:, base_url:, options: Sofia::Options.new, &)
+        request = new(http_method: http_method, base_url: base_url, options: options)
+        yield(request)
+        request
+      end
+    end
+
     #: Symbol
     attr_reader :http_method
 

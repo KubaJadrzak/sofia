@@ -2,8 +2,6 @@
 
 A simple HTTP client abstraction layer for Ruby, similar to `Faraday`. Sofia provides an abstraction layer so you can swap the underlying HTTP library without changing your application code. 
 
-Sofia is currently implemented in my integration with Espago Payment System [Shopik](https://github.com/KubaJadrzak/Shopik) alongside my own HTTP client library [Soren](https://github.com/KubaJadrzak/soren), and everything seems to be working pretty good :P
-
 # How it works
 
 Initialize a client with a `base_url` and an optional `adapter` (defaults to `:net_http`):
@@ -33,15 +31,15 @@ Response codes in the `400–499` and `500–599` ranges are not raised as error
 |---|---|
 | `Sofia::Error::TimeoutError` | Read, write, or connection timeout |
 | `Sofia::Error::ConnectionFailed` | DNS failure, refused connection, network error, or a connection that closes before the whole response arrives |
-| `Sofia::Error::SSLError` | TLS handshake failure, such as a certificate that is not trusted |
+| `Sofia::Error::SSLError` | The TLS handshake fails, or one side rejects the certificate of the other |
 | `Sofia::Error::ParserError` | Response is not valid HTTP, cannot be decompressed, or has a body that is not valid JSON |
-| `Sofia::Error::ArgumentError` | Invalid client or request configuration, such as an unknown option, a negative timeout or a line break in a header |
+| `Sofia::Error::ArgumentError` | Invalid client or request configuration, such as an unknown option, a negative timeout, a path with a space or a line break in a header |
 
-Both adapters raise these errors, and the original error of the HTTP library is available as `error.cause`.
+Both adapters raise these errors, and the original error of the HTTP library is available as `error.cause`. With `:net_http`, a response that is cut off inside its headers can raise `ParserError` instead, or look like a successful one with an empty body.
 
 ## Adapters
 
-Sofia supports two adapter: `:net_http` as well as `:soren`. [Soren](https://github.com/KubaJadrzak/soren) is my own simple HTTP client library :P.
+Sofia supports two adapters: `:net_http` as well as `:soren`. [Soren](https://github.com/KubaJadrzak/soren) is my own simple HTTP client library :P.
 
 ```rb
 # Default — Net::HTTP
@@ -50,6 +48,12 @@ client = Sofia.new(base_url: 'https://api.example.com', adapter: :net_http)
 # Soren
 client = Sofia.new(base_url: 'https://api.example.com', adapter: :soren)
 ```
+
+You can swap them freely, but they differ in a few details:
+
+- Only `:net_http` uses the proxy from the `http_proxy` environment variable.
+- WebMock works with `:soren` only after `require 'soren/webmock'`.
+- A body with an encoding other than gzip or deflate raises `Sofia::Error::ParserError` with `:soren`. With `:net_http`, `response.raw_body` contains it as it arrived.
 
 ## Timeouts
 
@@ -75,32 +79,46 @@ Both adapters verify that the server's certificate comes from a trusted authorit
 
 ## Example
 
-This is an example of the entire flow from my [Shopik](https://github.com/KubaJadrzak/Shopik) project, where both `Sofia` HTTP client abstraction layer and `Soren` HTTP client library are implemented:
+This is an example of the entire flow with the `:soren` adapter:
 
 ```rb
 class EspagoClient
-
   def initialize
-    base_url = ENV.fetch('ESPAGO_BASE_URL')
     @user = Rails.application.credentials.dig(:espago, :app_id)
     @password = Rails.application.credentials.dig(:espago, :password)
-
-    @client = Sofia.new(base_url: base_url, adapter: :soren)
+    @client = Sofia.new(base_url: ENV.fetch('ESPAGO_BASE_URL'), adapter: :soren)
   end
 
-  def send(path, body: nil, method: :get)
-    response = @client.send(method) do |req|
-      req.path = path
-      req.headers['Accept'] = 'application/vnd.espago.v3+json'
-      req.headers['Authorization'] = "Basic #{encoded_credentials}"
-      req.body = body if body
+  def get(path)
+    handle_errors do
+      @client.get do |req|
+        req.path = path
+        add_headers(req)
+      end
     end
+  end
 
-    ::Response.new(
-      connected: true,
-      status:    response.status,
-      body:      response.body,
-    )
+  def post(path, body)
+    handle_errors do
+      @client.post do |req|
+        req.path = path
+        req.body = body
+        add_headers(req)
+      end
+    end
+  end
+
+  private
+
+  def add_headers(req)
+    req.headers['Accept'] = 'application/vnd.espago.v3+json'
+    req.headers['Authorization'] = "Basic #{Base64.strict_encode64("#{@user}:#{@password}")}"
+  end
+
+  def handle_errors
+    response = yield
+
+    ::Response.new(connected: true, status: response.status, body: response.body)
   rescue Sofia::Error::TimeoutError
     ::Response.new(connected: false, body: { error: 'timeout' })
   rescue Sofia::Error::ConnectionFailed
@@ -109,26 +127,15 @@ class EspagoClient
     ::Response.new(connected: false, body: { error: 'ssl_error' })
   rescue Sofia::Error::ParserError
     ::Response.new(connected: false, body: { error: 'parsing_error' })
-  rescue URI::InvalidURIError, URI::BadURIError
-    ::Response.new(connected: false, body: { error: 'invalid_uri' })
-  rescue StandardError
-    ::Response.new(connected: false, body: { error: 'unexpected_error' })
-  end
-
-  private
-
-  #: -> String
-  def encoded_credentials
-    Base64.strict_encode64("#{@user}:#{@password}")
+  rescue Sofia::Error::ArgumentError
+    ::Response.new(connected: false, body: { error: 'invalid_request' })
   end
 end
-
 ```
-
 
 ## Development
 
-After checking out the repo, run `bin/setup` to install dependencies. Then, run `rake test` to run the tests. You can also run `bin/console` for an interactive prompt that will allow you to experiment.
+After checking out the repo, run `bin/setup` to install dependencies. Then, run `bundle exec rake test` to run the tests. You can also run `bin/console` for an interactive prompt that will allow you to experiment.
 
 To install this gem onto your local machine, run `bundle exec rake install`. To release a new version, update the version number in `version.rb` and the changelog, commit, and push a tag with that version, such as `v0.2.0`. The release workflow then runs the checks and publishes the gem to [rubygems.org](https://rubygems.org).
 

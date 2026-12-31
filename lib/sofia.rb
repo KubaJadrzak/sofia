@@ -23,7 +23,7 @@ require_relative 'sofia/client'
 
 module Sofia
   class << self
-    #: (base_url: untyped, ?adapter: untyped, ?options: untyped) -> Sofia::Client
+    #: (base_url: String, ?adapter: (Symbol | String)?, ?options: Hash[Symbol, Numeric?]?) -> Sofia::Client
     def new(base_url:, adapter: nil, options: nil)
       Client.new(base_url: base_url, adapter: adapter, options: options)
     end

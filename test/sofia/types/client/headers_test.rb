@@ -93,9 +93,9 @@ module Sofia
 
         #: -> void
         def test_skips_nil_values_in_initialization
-          input = { 'X-Null' => nil }
-          headers = Sofia::Types::Client::Headers.new(input)
-          assert_nil headers['X-Null']
+          headers = Sofia::Types::Client::Headers.new('Accept' => nil, 'X-Null' => nil)
+
+          assert_equal({ 'Content-Type' => 'application/json', 'Accept' => 'application/json' }, headers.to_h)
         end
 
         #: -> void
@@ -132,7 +132,7 @@ module Sofia
           headers = Sofia::Types::Client::Headers.new
 
           error = assert_raises(Sofia::Error::ArgumentError) do
-            headers['X-Name'] = "Sofia\r\nX-Injected: yes"
+            headers['X-Name'] = "Sofia\rX-Injected: yes"
           end
 
           assert_equal 'header "X-Name" must not contain line breaks', error.message
@@ -144,7 +144,34 @@ module Sofia
             Sofia::Types::Client::Headers.new("X-Name: a\nX-Injected" => 'yes')
           end
 
-          assert_equal 'header "X-Name: a\nX-Injected" must not contain line breaks', error.message
+          assert_equal 'invalid header name "X-Name: a\nX-Injected"', error.message
+        end
+
+        #: -> void
+        def test_raises_when_header_name_contains_space
+          headers = Sofia::Types::Client::Headers.new
+
+          error = assert_raises(Sofia::Error::ArgumentError) do
+            headers['X Name'] = 'Sofia'
+          end
+
+          assert_equal 'invalid header name "X Name"', error.message
+        end
+
+        #: -> void
+        def test_raises_when_header_name_is_not_valid_utf8
+          error = assert_raises(Sofia::Error::ArgumentError) do
+            Sofia::Types::Client::Headers.new("X-\xFF" => 'Sofia')
+          end
+
+          assert_equal 'invalid header name "X-\xFF"', error.message
+        end
+
+        #: -> void
+        def test_accepts_value_that_is_not_valid_utf8
+          headers = Sofia::Types::Client::Headers.new('X-Name' => "\xFF")
+
+          assert_equal "\xFF", headers['X-Name']
         end
       end
     end

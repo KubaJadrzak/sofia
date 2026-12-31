@@ -20,6 +20,14 @@ module Sofia
     end
 
     #: -> void
+    def test_new_uses_net_http_and_given_options
+      client = Sofia.new(base_url: 'https://example.com', options: { read_timeout: 5 })
+
+      assert_equal :net_http, client.adapter
+      assert_equal 5.0, client.options.read_timeout
+    end
+
+    #: -> void
     def test_performs_get_request_and_returns_response
       client = Sofia::Client.new(base_url: 'https://httpbin.org', adapter: nil)
 
@@ -107,6 +115,16 @@ module Sofia
       body = response.body #: as Hash[String, untyped]
 
       assert_equal 'https://httpbin.org/delete', body['url']
+    end
+
+    #: -> void
+    def test_request_cannot_change_options_of_client
+      client = Sofia::Client.new(base_url: 'https://httpbin.org', adapter: nil)
+
+      assert_raises(FrozenError) do
+        client.get { |req| req.options.read_timeout = 1 }
+      end
+      assert_equal 30.0, client.options.read_timeout
     end
 
     #: -> void

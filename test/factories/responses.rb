@@ -19,14 +19,6 @@ FactoryBot.define do
       )
     end
 
-    trait :success do
-      status { 200 }
-    end
-
-    trait :created do
-      status { 201 }
-    end
-
     trait :no_content do
       status { 204 }
       raw_body { nil }
@@ -35,16 +27,6 @@ FactoryBot.define do
     trait :client_error do
       status { 400 }
       raw_body { '{"error":"bad_request"}' }
-    end
-
-    trait :unauthorized do
-      status { 401 }
-      raw_body { '{"error":"unauthorized"}' }
-    end
-
-    trait :not_found do
-      status { 404 }
-      raw_body { '{"error":"not_found"}' }
     end
 
     trait :server_error do
@@ -60,10 +42,6 @@ FactoryBot.define do
     trait :parser_error do
       raw_body { 'not valid json {' }
       headers  { { 'Content-Type' => ['application/json'] } }
-    end
-
-    trait :empty_body do
-      raw_body { nil }
     end
   end
 end

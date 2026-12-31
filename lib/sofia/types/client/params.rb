@@ -14,7 +14,7 @@ module Sofia
 
         #: (?untyped params) -> void
         def initialize(params = nil)
-          super(params || {})
+          super(params.nil? ? {} : params)
         end
 
         #: -> String

@@ -59,7 +59,23 @@ module Sofia
             Sofia::Types::Client::Options.new(connection_timeout: [1])
           end
 
-          assert_equal 'timeout must be a number, got [1]', error.message
+          assert_equal 'Connection timeout is not a number', error.message
+        end
+
+        #: -> void
+        def test_reports_every_invalid_timeout
+          error = assert_raises(Sofia::Error::ArgumentError) do
+            Sofia::Types::Client::Options.new(read_timeout: '5', write_timeout: -1)
+          end
+
+          assert_equal 'Read timeout is not a number, Write timeout must be greater than 0', error.message
+        end
+
+        #: -> void
+        def test_value_cannot_be_changed
+          opts = Sofia::Types::Client::Options.new(read_timeout: 5)
+
+          assert_raises(FrozenError) { opts.value.read_timeout = 1 }
         end
 
         #: -> void

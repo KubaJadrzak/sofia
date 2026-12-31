@@ -22,29 +22,29 @@ class Soren::Connection
   sig { returns(::Soren::Options) }
   def options; end
 
-  # pkg:gem/soren#lib/soren/connection.rb:50
+  # pkg:gem/soren#lib/soren/connection.rb:55
   sig { params(request: ::Soren::Request).returns(::Soren::Response) }
   def send(request); end
 
   private
 
-  # pkg:gem/soren#lib/soren/connection.rb:62
+  # pkg:gem/soren#lib/soren/connection.rb:67
   sig { returns(Soren::Types::Connection::Host) }
   def host; end
 
-  # pkg:gem/soren#lib/soren/connection.rb:89
+  # pkg:gem/soren#lib/soren/connection.rb:95
   sig { returns(::String) }
   def host_header; end
 
-  # pkg:gem/soren#lib/soren/connection.rb:71
+  # pkg:gem/soren#lib/soren/connection.rb:76
   sig { params(tcp: ::TCPSocket, deadline: ::Soren::Deadline).returns(::OpenSSL::SSL::SSLSocket) }
   def open_ssl_socket(tcp, deadline); end
 
-  # pkg:gem/soren#lib/soren/connection.rb:65
+  # pkg:gem/soren#lib/soren/connection.rb:70
   sig { returns(Soren::Types::Connection::Port) }
   def port; end
 
-  # pkg:gem/soren#lib/soren/connection.rb:96
+  # pkg:gem/soren#lib/soren/connection.rb:102
   sig do
     params(
       host: T.untyped,
@@ -55,18 +55,18 @@ class Soren::Connection
   end
   def resolve_connection_parts(host:, port:, scheme:, uri:); end
 
-  # pkg:gem/soren#lib/soren/connection.rb:68
+  # pkg:gem/soren#lib/soren/connection.rb:73
   sig { returns(Soren::Types::Connection::Scheme) }
   def scheme; end
 end
 
 # pkg:gem/soren#lib/soren/deadline.rb:5
 class Soren::Deadline
-  # pkg:gem/soren#lib/soren/deadline.rb:14
+  # pkg:gem/soren#lib/soren/deadline.rb:17
   sig { params(deadline_at: ::Float).void }
   def initialize(deadline_at); end
 
-  # pkg:gem/soren#lib/soren/deadline.rb:30
+  # pkg:gem/soren#lib/soren/deadline.rb:32
   sig do
     params(
       socket: T.untyped,
@@ -76,20 +76,25 @@ class Soren::Deadline
   end
   def await(socket, timeout_error, &); end
 
-  # pkg:gem/soren#lib/soren/deadline.rb:25
+  # pkg:gem/soren#lib/soren/deadline.rb:27
   sig { returns(T::Boolean) }
   def expired?; end
 
-  # pkg:gem/soren#lib/soren/deadline.rb:19
+  # pkg:gem/soren#lib/soren/deadline.rb:22
   sig { returns(::Float) }
   def remaining; end
 
   class << self
-    # pkg:gem/soren#lib/soren/deadline.rb:8
+    # pkg:gem/soren#lib/soren/deadline.rb:11
     sig { params(timeout: ::Float).returns(::Soren::Deadline) }
     def start(timeout); end
   end
 end
+
+# The system refuses to wait for a very long time, such as Float::INFINITY.
+#
+# pkg:gem/soren#lib/soren/deadline.rb:7
+Soren::Deadline::LONGEST_WAIT = T.let(T.unsafe(nil), Float)
 
 # pkg:gem/soren#lib/soren/decoders/base.rb:7
 module Soren::Decoders; end
@@ -112,13 +117,13 @@ class Soren::Decoders::Base
 
   # @abstract
   #
-  # pkg:gem/soren#lib/soren/decoders/base.rb:29
+  # pkg:gem/soren#lib/soren/decoders/base.rb:31
   sig { abstract.returns(::String) }
   def encoding; end
 
   # @abstract
   #
-  # pkg:gem/soren#lib/soren/decoders/base.rb:33
+  # pkg:gem/soren#lib/soren/decoders/base.rb:35
   sig { abstract.returns(::String) }
   def inflate; end
 end
@@ -144,19 +149,19 @@ class Soren::Decoders::Deflate < ::Soren::Decoders::Base
   def inflate_raw; end
 end
 
-# pkg:gem/soren#lib/soren/decoders/gzip.rb:10
+# pkg:gem/soren#lib/soren/decoders/gzip.rb:8
 class Soren::Decoders::Gzip < ::Soren::Decoders::Base
   private
 
   # @override
   #
-  # pkg:gem/soren#lib/soren/decoders/gzip.rb:15
+  # pkg:gem/soren#lib/soren/decoders/gzip.rb:13
   sig { override.returns(::String) }
   def encoding; end
 
   # @override
   #
-  # pkg:gem/soren#lib/soren/decoders/gzip.rb:19
+  # pkg:gem/soren#lib/soren/decoders/gzip.rb:17
   sig { override.returns(::String) }
   def inflate; end
 end
@@ -205,7 +210,7 @@ class Soren::Error::ParseError < ::Soren::Error::Base; end
 class Soren::Error::ProtocolError < ::Soren::Error::Base; end
 
 # pkg:gem/soren#lib/soren/error/read_error.rb:6
-class Soren::Error::ReadError < ::Soren::Error::Base; end
+class Soren::Error::ReadError < ::Soren::Error::ConnectionError; end
 
 # pkg:gem/soren#lib/soren/error/read_timeout.rb:6
 class Soren::Error::ReadTimeout < ::Soren::Error::TimeoutError; end
@@ -256,23 +261,23 @@ module Soren::Parsers; end
 
 # pkg:gem/soren#lib/soren/parsers/response/status_line.rb:6
 class Soren::Parsers::Response
-  # pkg:gem/soren#lib/soren/parsers/response.rb:20
-  sig { params(source: T.untyped, deadline: ::Soren::Deadline).void }
-  def initialize(source, deadline: T.unsafe(nil)); end
+  # pkg:gem/soren#lib/soren/parsers/response.rb:19
+  sig { params(reader: ::Soren::Socket::Reader).void }
+  def initialize(reader); end
 
-  # pkg:gem/soren#lib/soren/parsers/response.rb:26
-  sig { returns(T::Hash[::Symbol, T.untyped]) }
+  # pkg:gem/soren#lib/soren/parsers/response.rb:24
+  sig { returns(::Soren::Response) }
   def parse; end
 
   private
 
-  # pkg:gem/soren#lib/soren/parsers/response.rb:65
-  sig { params(reader: ::Soren::Socket::Reader).returns(T::Array[::String]) }
-  def read_header_lines(reader); end
+  # pkg:gem/soren#lib/soren/parsers/response.rb:48
+  sig { returns(T::Array[::String]) }
+  def read_header_lines; end
 
-  # pkg:gem/soren#lib/soren/parsers/response.rb:79
-  sig { params(reader: ::Soren::Socket::Reader).returns(::String) }
-  def read_line(reader); end
+  # pkg:gem/soren#lib/soren/parsers/response.rb:59
+  sig { returns(::String) }
+  def read_line; end
 end
 
 # pkg:gem/soren#lib/soren/parsers/response/body.rb:12
@@ -364,7 +369,7 @@ class Soren::Request
 
   private
 
-  # pkg:gem/soren#lib/soren/request.rb:48
+  # pkg:gem/soren#lib/soren/request.rb:43
   sig { returns(T.nilable(::Integer)) }
   def content_length; end
 end
@@ -372,31 +377,39 @@ end
 # pkg:gem/soren#lib/soren/response.rb:11
 class Soren::Response
   # pkg:gem/soren#lib/soren/response.rb:14
-  sig { params(parsed_response: T::Hash[::Symbol, T.untyped]).void }
-  def initialize(parsed_response); end
+  sig do
+    params(
+      version: Soren::Types::Response::Version,
+      code: Soren::Types::Response::Code,
+      message: Soren::Types::Response::Message,
+      headers: Soren::Types::Response::Headers,
+      body: Soren::Types::Response::Body
+    ).void
+  end
+  def initialize(version:, code:, message:, headers:, body:); end
 
-  # pkg:gem/soren#lib/soren/response.rb:45
+  # pkg:gem/soren#lib/soren/response.rb:43
   sig { returns(::String) }
   def body; end
 
-  # pkg:gem/soren#lib/soren/response.rb:25
+  # pkg:gem/soren#lib/soren/response.rb:23
   sig { returns(::Integer) }
   def code; end
 
-  # pkg:gem/soren#lib/soren/response.rb:40
+  # pkg:gem/soren#lib/soren/response.rb:38
   sig { returns(T::Hash[::String, T::Array[::String]]) }
   def headers; end
 
-  # pkg:gem/soren#lib/soren/response.rb:30
+  # pkg:gem/soren#lib/soren/response.rb:28
   sig { returns(::String) }
   def message; end
 
-  # pkg:gem/soren#lib/soren/response.rb:35
+  # pkg:gem/soren#lib/soren/response.rb:33
   sig { returns(::String) }
   def version; end
 
   class << self
-    # pkg:gem/soren#lib/soren/response.rb:51
+    # pkg:gem/soren#lib/soren/response.rb:49
     sig do
       params(
         code: ::Integer,
@@ -410,12 +423,12 @@ class Soren::Response
   end
 end
 
-# pkg:gem/soren#lib/soren/socket/reader.rb:10
+# pkg:gem/soren#lib/soren/socket/reader.rb:7
 module Soren::Socket; end
 
-# pkg:gem/soren#lib/soren/socket/io.rb:11
+# pkg:gem/soren#lib/soren/socket/io.rb:12
 class Soren::Socket::IO
-  # pkg:gem/soren#lib/soren/socket/io.rb:13
+  # pkg:gem/soren#lib/soren/socket/io.rb:14
   sig do
     params(
       socket: T.any(::OpenSSL::SSL::SSLSocket, ::TCPSocket),
@@ -427,48 +440,44 @@ class Soren::Socket::IO
   def initialize(socket, request, options, host:); end
 
   # pkg:gem/soren#lib/soren/socket/io.rb:42
-  sig { returns(T::Hash[::Symbol, T.untyped]) }
+  sig { returns(::Soren::Response) }
   def read_response; end
 
-  # pkg:gem/soren#lib/soren/socket/io.rb:21
-  sig { returns(::Integer) }
+  # pkg:gem/soren#lib/soren/socket/io.rb:22
+  sig { void }
   def write_request; end
 end
 
-# pkg:gem/soren#lib/soren/socket/reader.rb:11
+# pkg:gem/soren#lib/soren/socket/reader.rb:8
 class Soren::Socket::Reader
-  # pkg:gem/soren#lib/soren/socket/reader.rb:15
-  sig { params(source: T.untyped, deadline: ::Soren::Deadline).void }
-  def initialize(source, deadline: T.unsafe(nil)); end
+  # pkg:gem/soren#lib/soren/socket/reader.rb:12
+  sig { params(io: T.untyped, deadline: ::Soren::Deadline).void }
+  def initialize(io, deadline:); end
 
-  # pkg:gem/soren#lib/soren/socket/reader.rb:56
+  # pkg:gem/soren#lib/soren/socket/reader.rb:49
   sig { returns(::String) }
   def read_all; end
 
-  # pkg:gem/soren#lib/soren/socket/reader.rb:41
+  # pkg:gem/soren#lib/soren/socket/reader.rb:37
   sig { params(length: ::Integer).returns(::String) }
   def read_exactly(length); end
 
-  # pkg:gem/soren#lib/soren/socket/reader.rb:22
+  # pkg:gem/soren#lib/soren/socket/reader.rb:19
   sig { returns(T.nilable(::String)) }
   def read_line; end
 
-  # pkg:gem/soren#lib/soren/socket/reader.rb:27
+  # pkg:gem/soren#lib/soren/socket/reader.rb:24
   sig { params(terminator: ::String).returns(T.nilable(::String)) }
   def read_line_with_terminator(terminator); end
 
   private
 
-  # pkg:gem/soren#lib/soren/socket/reader.rb:67
-  sig { params(limit: ::Integer).returns(T.nilable(::String)) }
-  def read_chunk(limit); end
-
-  # pkg:gem/soren#lib/soren/socket/reader.rb:74
-  sig { params(source: T.untyped).returns(T.untyped) }
-  def to_io(source); end
+  # pkg:gem/soren#lib/soren/socket/reader.rb:60
+  sig { returns(T.nilable(::String)) }
+  def read_chunk; end
 end
 
-# pkg:gem/soren#lib/soren/socket/reader.rb:12
+# pkg:gem/soren#lib/soren/socket/reader.rb:9
 Soren::Socket::Reader::CHUNK_SIZE = T.let(T.unsafe(nil), Integer)
 
 # pkg:gem/soren#lib/soren/types/base.rb:5
@@ -693,19 +702,15 @@ class Soren::Types::Request::Body < ::Soren::Types::Base
 
   Value = type_member { { fixed: T.nilable(::String) } }
 
-  # pkg:gem/soren#lib/soren/types/request/body.rb:18
-  sig { returns(T.nilable(::String)) }
-  def to_http; end
-
   # pkg:gem/soren#lib/soren/types/request/body.rb:15
   sig { returns(T.nilable(::String)) }
-  def to_s; end
+  def to_http; end
 
   private
 
   # @override
   #
-  # pkg:gem/soren#lib/soren/types/request/body.rb:24
+  # pkg:gem/soren#lib/soren/types/request/body.rb:21
   sig { override.params(body: T.untyped).returns(T.nilable(::String)) }
   def validate(body); end
 end
@@ -716,26 +721,29 @@ class Soren::Types::Request::Headers < ::Soren::Types::Base
 
   Value = type_member { { fixed: T::Hash[::String, ::String] } }
 
-  # pkg:gem/soren#lib/soren/types/request/headers.rb:15
-  sig { params(headers: T.untyped, content_length: T.nilable(::Integer)).void }
-  def initialize(headers, content_length: T.unsafe(nil)); end
-
-  # pkg:gem/soren#lib/soren/types/request/headers.rb:21
+  # pkg:gem/soren#lib/soren/types/request/headers.rb:17
   sig { returns(T::Hash[::String, ::String]) }
   def to_h; end
 
-  # pkg:gem/soren#lib/soren/types/request/headers.rb:24
-  sig { params(host: T.untyped).returns(T::Array[::String]) }
-  def to_http(host:); end
+  # pkg:gem/soren#lib/soren/types/request/headers.rb:20
+  sig { params(host: ::String, content_length: T.nilable(::Integer)).returns(T::Array[::String]) }
+  def to_http(host:, content_length:); end
 
   private
 
+  # pkg:gem/soren#lib/soren/types/request/headers.rb:33
+  sig { params(name: ::String).returns(T::Boolean) }
+  def name?(name); end
+
   # @override
   #
-  # pkg:gem/soren#lib/soren/types/request/headers.rb:41
+  # pkg:gem/soren#lib/soren/types/request/headers.rb:37
   sig { override.params(headers: T.untyped).returns(T::Hash[::String, ::String]) }
   def validate(headers); end
 end
+
+# pkg:gem/soren#lib/soren/types/request/headers.rb:14
+Soren::Types::Request::Headers::NAME = T.let(T.unsafe(nil), Regexp)
 
 # pkg:gem/soren#lib/soren/types/request/method.rb:9
 class Soren::Types::Request::Method < ::Soren::Types::Base
@@ -850,12 +858,12 @@ class Soren::Types::Response::Headers < ::Soren::Types::Base
   sig { returns(T::Array[::String]) }
   def content_encodings; end
 
-  # pkg:gem/soren#lib/soren/types/response/headers.rb:25
+  # pkg:gem/soren#lib/soren/types/response/headers.rb:23
   sig { returns(T.nilable(::Integer)) }
   def content_length; end
 
   # pkg:gem/soren#lib/soren/types/response/headers.rb:18
-  sig { params(key: T.untyped).returns(T::Array[::String]) }
+  sig { params(key: ::String).returns(T::Array[::String]) }
   def get_all(key); end
 
   # pkg:gem/soren#lib/soren/types/response/headers.rb:15

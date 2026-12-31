@@ -12,13 +12,8 @@ module Sofia
           #: -> singleton(Numeric)
           def setter_type = Numeric
 
-          #: (untyped value) -> Float?
-          def cast(value)
-            return if value.nil?
-            raise Sofia::Error::ArgumentError, "timeout must be a number, got #{value.inspect}" unless value.is_a?(Numeric)
-
-            value.to_f
-          end
+          #: (untyped value) -> untyped
+          def cast(value) = value.is_a?(Numeric) ? value.to_f : value
         end
       end
     end

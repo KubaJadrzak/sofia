@@ -39,12 +39,26 @@ module Sofia
     end
 
     #: -> void
-    def test_raises_when_timeout_is_not_a_number
-      error = assert_raises(Sofia::Error::ArgumentError) do
-        Sofia::Options.new(read_timeout: '5')
-      end
+    def test_is_invalid_when_timeouts_are_not_numbers
+      options = Sofia::Options.new(read_timeout: '5', write_timeout: [1], connection_timeout: nil)
 
-      assert_equal 'timeout must be a number, got "5"', error.message
+      assert_equal false, options.valid?
+      assert_equal(
+        [
+          'Read timeout is not a number',
+          'Write timeout is not a number',
+          'Connection timeout is not a number',
+        ],
+        options.errors.full_messages,
+      )
+    end
+
+    #: -> void
+    def test_is_invalid_when_timeout_is_infinite
+      options = Sofia::Options.new(read_timeout: Float::INFINITY)
+
+      assert_equal false, options.valid?
+      assert_equal ['Read timeout must be less than Infinity'], options.errors.full_messages
     end
   end
 end

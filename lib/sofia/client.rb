@@ -3,9 +3,7 @@
 
 module Sofia
   class Client
-    HTTP_METHODS = %w[get post put patch delete].freeze
-
-    #: (base_url: untyped, adapter: untyped, ?options: untyped) -> void
+    #: (base_url: String, adapter: (Symbol | String)?, ?options: Hash[Symbol, Numeric?]?) -> void
     def initialize(base_url:, adapter:, options: nil)
       @base_url = Sofia::Types::Client::BaseUrl.new(base_url) #: Sofia::Types::Client::BaseUrl
       @adapter  = Sofia::Types::Client::Adapter.new(adapter) #: Sofia::Types::Client::Adapter
@@ -46,15 +44,7 @@ module Sofia
     def request(http_method, &block)
       raise Sofia::Error::ArgumentError, 'configuration of the request must be provided via block' unless block
 
-      req = Request.new(
-        http_method: http_method,
-        base_url:    @base_url,
-        options:     @options,
-      )
-
-      block.call(req)
-
-      @adapter.klass.call(req)
+      @adapter.klass.call(Request.build(http_method: http_method, base_url: @base_url, options: @options, &block))
     end
   end
 end

@@ -4,27 +4,28 @@
 module Sofia
   module Types
     module Client
-      class Adapter
-
-        #: singleton(Sofia::Adapter::Base)
-        attr_reader :klass
-
+      #: [Value = [Symbol, singleton(Sofia::Adapter::Base)]]
+      class Adapter < Base
         #: (?untyped adapter) -> void
         def initialize(adapter = nil)
-          name, klass = validate_and_set(adapter)
-          @name = name #: Symbol
-          @klass = klass #: singleton(Sofia::Adapter::Base)
+          super
         end
 
         #: -> Symbol
         def to_sym
-          @name
+          @value[0]
+        end
+
+        #: -> singleton(Sofia::Adapter::Base)
+        def klass
+          @value[1]
         end
 
         private
 
+        # @override
         #: (untyped adapter) -> [Symbol, singleton(Sofia::Adapter::Base)]
-        def validate_and_set(adapter)
+        def validate_and_normalize(adapter)
           case adapter
           when nil, :net_http, 'net_http'
             [:net_http, Sofia::Adapter::NetHTTP]

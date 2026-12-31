@@ -30,7 +30,7 @@ module Sofia
 
         # @override
         #: -> Array[singleton(StandardError)]
-        def connection_errors = [::Soren::Error::ConnectionError, ::Soren::Error::ReadError]
+        def connection_errors = [::Soren::Error::ConnectionError]
 
         # @override
         #: -> Array[singleton(StandardError)]
